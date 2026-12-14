@@ -1,5 +1,5 @@
 resource "docker_image" "node_app" {
-  name = "nodejs-demo-app:latest"
+  name = "${var.image_name}:latest"
 
   build {
     context = ".."
@@ -7,12 +7,12 @@ resource "docker_image" "node_app" {
 }
 
 resource "docker_container" "node_app" {
-  name  = "nodejs-demo-container"
+  name  = var.container_name
   image = docker_image.node_app.image_id
 
   ports {
-    internal = 3000
-    external = 3000
+    internal = var.container_port
+    external = var.container_port
   }
 
   restart = "unless-stopped"

@@ -9,3 +9,9 @@ variable "container_port" {
   type        = number
   default     = 3000
 }
+
+variable "image_name" {
+  description = "Docker image name"
+  type        = string
+  default     = "nodejs-demo-app"
+}
