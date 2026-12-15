@@ -1,164 +1,335 @@
-# Node.js Demo App — GitHub Actions CI/CD
+# Node.js Demo App
 
-A small Express.js application used to demonstrate an automated CI/CD pipeline with GitHub Actions, Docker, and DockerHub.
+A Node.js application built with Express.js to demonstrate DevOps practices, including Git version control, Docker containerization, CI/CD automation, and AWS EC2 deployment.
+
+## Project Overview
+
+This project demonstrates how to develop, containerize, automate, and deploy a Node.js application using modern DevOps tools.
+
+The application provides a simple web dashboard along with REST API endpoints for application health and information.
+
+## Features
+
+- Modern and responsive web dashboard.
+- REST API endpoints.
+- Application health check.
+- Application version management.
+- Docker containerization.
+- Jenkins CI/CD integration.
+- GitHub Actions workflow.
+- AWS EC2 deployment support.
+
+## Technology Stack
+
+| Category | Technology |
+|---|---|
+| Backend | Node.js |
+| Framework | Express.js |
+| Version Control | Git |
+| Code Repository | GitHub |
+| Containerization | Docker |
+| CI/CD | Jenkins, GitHub Actions |
+| Container Registry | Docker Hub |
+| Cloud Platform | AWS |
+| Deployment | AWS EC2 |
 
 ## Architecture
 
 ```text
-Developer
-   |
-   | git push (main)
-   v
-GitHub Repository
-   |
-   v
-GitHub Actions
-   |
-   +--> Install dependencies --> Run tests
-   |
-   +--> Build Docker image --> Push image to DockerHub
-                                  |
-                                  v
-                         Ubuntu deployment server
-                                  |
-                                  v
-                         Docker container :3000
+             Developer
+                 |
+                 v
+             Git Push
+                 |
+                 v
+           GitHub Repository
+                 |
+                 v
+               Jenkins
+                 |
+          Install Dependencies
+                 |
+                 v
+             Run Tests
+                 |
+                 v
+            Docker Build
+                 |
+                 v
+           Docker Hub Push
+                 |
+                 v
+            SSH Connection
+                 |
+                 v
+              AWS EC2
+                 |
+                 v
+          Docker Container
+                 |
+                 v
+          Node.js Application
+                 |
+                 v
+             Port 3000
 ```
 
-## Project structure
+## Project Structure
 
 ```text
 nodejs-demo-app/
+│
 ├── .github/
 │   └── workflows/
 │       └── main.yml
+│
 ├── src/
 │   ├── app.js
 │   └── server.js
+│
 ├── test/
 │   └── app.test.js
+│
 ├── .dockerignore
 ├── .gitignore
 ├── Dockerfile
+├── Jenkinsfile
 ├── package.json
+├── package-lock.json
 └── README.md
 ```
 
-## 1. Run locally
+## Prerequisites
 
-Requirements: Node.js 20+ and npm.
+Make sure the following tools are installed:
+
+- Node.js 20+
+- npm
+- Git
+- Docker
+- Jenkins (for Jenkins pipeline)
+- AWS EC2 instance (for cloud deployment)
+
+## 1. Clone Repository
+
+```bash
+git clone https://github.com/YOUR_GITHUB_USERNAME/nodejs-demo-app.git
+
+cd nodejs-demo-app
+```
+
+## 2. Install Dependencies
 
 ```bash
 npm install
-npm test
+```
+
+## 3. Run Application Locally
+
+```bash
 npm start
 ```
 
-Open these endpoints:
+Open your browser:
 
-- `http://localhost:3000/`
-- `http://localhost:3000/health`
-- `http://localhost:3000/api/info`
-
-## 2. Build and run with Docker
-
-```bash
-docker build -t nodejs-demo-app:local .
-docker run --rm -p 3000:3000 nodejs-demo-app:local
+```text
+http://localhost:3000
 ```
 
-Test it:
+## 4. Application API Endpoints
+
+| Endpoint | Method | Description |
+|---|---|---|
+| `/` | GET | Application homepage |
+| `/health` | GET | Application health check |
+| `/api/info` | GET | Application information |
+
+### Health Check
 
 ```bash
 curl http://localhost:3000/health
 ```
 
-## 3. Push the project to GitHub
+Expected response:
 
-Create a GitHub repository named `nodejs-demo-app`, then run:
-
-```bash
-git init
-git add .
-git commit -m "Add Node.js app and CI/CD pipeline"
-git branch -M main
-git remote add origin https://github.com/YOUR_GITHUB_USERNAME/nodejs-demo-app.git
-git push -u origin main
+```json
+{
+  "status": "healthy"
+}
 ```
 
-## 4. Configure GitHub Actions secrets
+### Application Information
 
-In your GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
-
-Add these secrets:
-
-| Secret | Value |
-|---|---|
-| `DOCKERHUB_USERNAME` | Your DockerHub username |
-| `DOCKERHUB_TOKEN` | DockerHub access token (not your account password) |
-| `DEPLOY_HOST` | Public IP or DNS name of your Ubuntu server |
-| `DEPLOY_USER` | SSH username on that server |
-| `DEPLOY_SSH_KEY` | Private SSH key for that server |
-
-Create a DockerHub access token from DockerHub account settings and give it read/write access to the repository.
-
-**Important:** Never commit tokens, passwords, or private SSH keys to Git.
-
-## 5. Prepare the deployment server
-
-The deployment target for this sample is an Ubuntu server/VM reachable over SSH. Install Docker on it and ensure:
-
-- The SSH user can run Docker commands.
-- The server allows inbound TCP port `3000` (or place a reverse proxy such as Nginx in front of it).
-- GitHub-hosted runners can reach the server over SSH.
-- The DockerHub image is public, or the server is configured to authenticate to DockerHub before pulling.
-
-For a production environment, prefer a restricted SSH key, firewall allowlists, HTTPS through a reverse proxy, and a managed deployment platform.
-
-## 6. How the workflow works
-
-Workflow file: `.github/workflows/main.yml`
-
-- **Trigger:** Push to `main`, pull request targeting `main`, or manual run.
-- **Test job:** Checks out code, installs Node.js dependencies, and runs automated tests.
-- **Build and push job:** Runs only after tests pass and only for push/manual events. Builds the Docker image and pushes `latest` plus the commit-SHA tag to DockerHub.
-- **Deploy job:** Connects to the Ubuntu server through SSH, pulls the latest image, replaces the old container, starts the new container, and checks `/health`.
-
-A pull request runs tests but does not publish or deploy an image.
-
-## 7. Verify deployment
-
-After a successful workflow run, visit:
-
-```text
-http://YOUR_SERVER_PUBLIC_IP:3000/health
+```bash
+curl http://localhost:3000/api/info
 ```
 
 Expected response:
 
 ```json
-{"status":"healthy"}
+{
+  "app": "nodejs-demo-app",
+  "environment": "development",
+  "version": "1.0.0"
+}
 ```
 
-The home endpoint returns JSON containing the welcome message and application version.
+## 5. Run Tests
 
-## Troubleshooting
+Execute automated tests:
 
-- **DockerHub login failed:** Check `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
-- **SSH connection failed:** Check `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, and the server firewall.
-- **Permission denied for Docker:** Add the deployment user to the Docker group, then reconnect; alternatively configure a safe sudo-based deployment command.
-- **Health check failed:** Check `docker logs nodejs-demo-app` on the server and verify port `3000`.
-- **No deployment job on pull request:** This is intentional; pull requests run tests only.
+```bash
+npm test
+```
 
-## Learning outcomes
+## 6. Docker Build and Run
 
-- Understand Continuous Integration and Continuous Deployment.
-- Create a GitHub Actions workflow using YAML.
-- Run automated Node.js tests.
-- Build Docker images in CI.
-- Publish images to DockerHub.
-- Deploy a container to a remote Ubuntu server over SSH.
+Build Docker image:
+
+```bash
+docker build -t nodejs-demo-app:local .
+```
+
+Run Docker container:
+
+```bash
+docker run -d \
+  --name nodejs-demo-app \
+  -p 3000:3000 \
+  nodejs-demo-app:local
+```
+
+Check running containers:
+
+```bash
+docker ps
+```
+
+Check application:
+
+```bash
+curl http://localhost:3000/health
+```
+
+Stop container:
+
+```bash
+docker stop nodejs-demo-app
+```
+
+Remove container:
+
+```bash
+docker rm nodejs-demo-app
+```
+
+## 7. Jenkins CI/CD Pipeline
+
+This project includes a Jenkinsfile to automate the CI/CD process.
+
+### Pipeline Stages
+
+1. Checkout source code from GitHub.
+2. Install Node.js dependencies.
+3. Validate application code.
+4. Run application tests.
+5. Build Docker image.
+6. Push Docker image to Docker Hub.
+7. Deploy application to AWS EC2 using SSH.
+
+### Jenkins Credentials
+
+The following credentials are configured in Jenkins:
+
+| Credential ID | Purpose |
+|---|---|
+| `dockerhub-creds` | Docker Hub authentication |
+| `aws-ec2-key` | EC2 SSH private key |
+| `ec2-host` | EC2 public IP |
+
+Sensitive credentials are managed through Jenkins Credentials Store.
+
+## 8. AWS EC2 Deployment
+
+The application can be deployed on an AWS EC2 Ubuntu instance.
+
+### Deployment Process
+
+1. Connect to EC2 using SSH.
+2. Pull the Docker image from Docker Hub.
+3. Stop the existing application container.
+4. Remove the old container.
+5. Start the new Docker container.
+
+Example Docker commands:
+
+```bash
+docker pull YOUR_DOCKERHUB_USERNAME/nodejs-demo-app:latest
+
+docker stop nodejs-demo-app || true
+
+docker rm nodejs-demo-app || true
+
+docker run -d \
+  --name nodejs-demo-app \
+  --restart unless-stopped \
+  -p 3000:3000 \
+  YOUR_DOCKERHUB_USERNAME/nodejs-demo-app:latest
+```
+
+Access the application:
+
+```text
+http://YOUR_EC2_PUBLIC_IP:3000
+```
+
+## 9. Git Branching Strategy
+
+This project follows a Git branching workflow.
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable application code |
+| `dev` | Development changes |
+| `feature/*` | New feature development |
+
+Feature branches are merged into the development branch through Pull Requests. Tested changes are then merged into the main branch.
+
+## 10. Git Tags
+
+Git tags are used to identify application versions.
+
+Example:
+
+```bash
+git tag -a v1.0.0 -m "First stable release"
+
+git push origin v1.0.0
+```
+
+## 11. Security Practices
+
+- Store sensitive information in environment variables.
+- Never commit `.env` files.
+- Use Jenkins Credentials Store for pipeline secrets.
+- Use Docker Hub access tokens instead of account passwords.
+- Restrict SSH access to trusted sources.
+- Avoid exposing unnecessary EC2 ports.
+
+## Learning Outcomes
+
+Through this project, the following DevOps concepts are demonstrated:
+
+- Git and GitHub version control.
+- Branching and Pull Request workflows.
+- Node.js application development.
+- Docker image building and container management.
+- Jenkins CI/CD pipeline automation.
+- GitHub Actions workflow automation.
+- Docker Hub image management.
+- AWS EC2 deployment using SSH.
+- Application health monitoring.
 
 ## License
 
-MIT
+This project is licensed under the MIT License.
